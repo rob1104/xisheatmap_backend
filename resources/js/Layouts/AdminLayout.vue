@@ -70,6 +70,20 @@
                     <span class="font-medium">Mapa de Calor</span>
                 </Link>
 
+                <Link v-if="route().has('participacion.index') && puedeVerParticipacion"
+                      :href="route('participacion.index')"
+                      :class="route().current('participacion.*') ? 'bg-indigo-600/10 text-indigo-400 border-l-4 border-indigo-500' : 'text-slate-400 border-l-4 border-transparent hover:bg-slate-800 hover:text-white hover:border-slate-600'"
+                      class="flex items-center px-4 py-3 rounded-r-xl transition-all duration-300 ease-in-out group hover:translate-x-1">
+                    <svg class="w-5 h-5 mr-3 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span class="font-medium">ParticipaciÃ³n</span>
+                </Link>
+                <Link v-if="route().has('participacion.gestion') && puedeGestionarParticipacion"
+                      :href="route('participacion.gestion')"
+                      :class="route().current('participacion.gestion') ? 'bg-indigo-600/10 text-indigo-400 border-l-4 border-indigo-500' : 'text-slate-400 border-l-4 border-transparent hover:bg-slate-800 hover:text-white hover:border-slate-600'"
+                      class="flex items-center px-4 py-3 rounded-r-xl transition-all duration-300 ease-in-out group hover:translate-x-1">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 4v-2m0 2a2 2 0 100 4m0-4a2 2 0 110 4m12-8v-2m0 2a2 2 0 100 4m0-4a2 2 0 110 4M4 20h16"></path></svg>
+                    <span class="font-medium">Gestionar participación</span>
+                </Link>
                 <!-- Solo con la ruta lista-nominal.index (BE-2) y el permiso lista-nominal.ver (AUTH-1) -->
                 <Link v-if="route().has('lista-nominal.index') && puedeVerListaNominal"
                       :href="route('lista-nominal.index')"
@@ -134,6 +148,8 @@ import { permisosListaNominal } from '@/Utils/permisosListaNominal.js';
 import { permisosRoles } from '@/Utils/permisosRoles.js';
 
 const page = usePage();
+const puedeVerParticipacion = computed(() => (page.props.auth?.permissions || []).some((permission) => ['participacion.ver', 'solicitudes.atender'].includes(permission)));
+const puedeGestionarParticipacion = computed(() => (page.props.auth?.permissions || []).includes('participacion.gestionar'));
 const puedeVerListaNominal = computed(() => permisosListaNominal(page.props.auth).ver);
 const puedeVerRoles = computed(() => permisosRoles(page.props.auth).ver);
 // Roles operativos ven los módulos generales; los demás solo los módulos de sus permisos

@@ -33,6 +33,9 @@ class SolicitudLogisticaController extends Controller
             'seccion_electoral_id' => ['nullable', 'integer'],
             'tipo_apoyo_id' => ['nullable', 'integer'],
             'jornada_id' => ['nullable', 'integer'],
+            'buscar' => ['nullable', 'string', 'max:80'],
+            'fecha_desde' => ['nullable', 'date'],
+            'fecha_hasta' => ['nullable', 'date', 'after_or_equal:fecha_desde'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 

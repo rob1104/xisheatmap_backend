@@ -82,7 +82,8 @@ class SyncController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'role' => $roleName,
-                'parent_id' => $user->parent_id
+                'parent_id' => $user->parent_id,
+                'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
             ]
         ]);
     }

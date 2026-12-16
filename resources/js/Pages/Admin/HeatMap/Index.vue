@@ -112,11 +112,106 @@
                 </div>
             </div>
 
-            <div class="flex-1 bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden relative min-h-[600px]">
-                <div ref="mapContainer" class="absolute inset-0 w-full h-full"></div>
+            <div @mouseenter="mapHoverActivo = true" @mouseleave="mapHoverActivo = false" class="flex-1 bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden relative min-h-[600px]">
+                <div
+                    ref="mapContainer"
+                    @mouseenter="mapHoverActivo = true"
+                    @mouseleave="mapHoverActivo = false"
+                    class="absolute inset-0 w-full h-full"
+                ></div>
+
+                <!-- Buscador agregado a los controles de Google Maps para que sobreviva a pantalla completa -->
+                <div
+                    ref="searchMapControl"
+                    @mouseenter="mapHoverActivo = true"
+                    @mouseleave="mapHoverActivo = false"
+                    class="section-search-control m-2 w-72 max-w-[90vw]"
+                    :class="mapHoverActivo || buscadorSeccionesAbierto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
+                >
+                    <button
+                        v-if="!buscadorSeccionesAbierto"
+                        type="button"
+                        @click="abrirBuscadorSecciones"
+                        :disabled="cargandoSecciones"
+                        class="w-full flex items-center gap-2 rounded-xl border border-gray-200 bg-white/95 px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-lg backdrop-blur-sm transition-colors hover:bg-white"
+                        aria-label="Buscar una sección electoral"
+                    >
+                        <svg class="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" stroke-width="2"></circle>
+                            <path stroke-linecap="round" stroke-width="2" d="m16 16 4 4"></path>
+                        </svg>
+                        <span>{{ cargandoSecciones ? 'Cargando secciones…' : 'Buscar sección' }}</span>
+                    </button>
+
+                    <div v-else class="overflow-hidden rounded-xl border border-gray-200 bg-white/95 shadow-xl backdrop-blur-sm">
+                        <div class="flex items-center gap-2 p-2">
+                            <label class="sr-only" for="busqueda-seccion">Buscar por número de sección</label>
+                            <input
+                                id="busqueda-seccion"
+                                ref="inputBusquedaSeccion"
+                                v-model="busquedaSeccion"
+                                type="search"
+                                autocomplete="off"
+                                placeholder="Número de sección"
+                                class="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                                @focus="listaSeccionesAbierta = true"
+                                @input="listaSeccionesAbierta = true"
+                                @keydown.enter.prevent="seleccionarPrimeraSeccion"
+                                @keydown.esc="cerrarBuscadorSecciones"
+                            >
+                            <button
+                                type="button"
+                                @click="listaSeccionesAbierta = !listaSeccionesAbierta"
+                                :aria-expanded="listaSeccionesAbierta"
+                                :aria-label="listaSeccionesAbierta ? 'Ocultar lista de secciones' : 'Mostrar lista de secciones'"
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-slate-500 transition hover:bg-slate-50"
+                            >
+                                <svg class="h-4 w-4 transition-transform" :class="listaSeccionesAbierta ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                @click="cerrarBuscadorSecciones"
+                                aria-label="Cerrar búsqueda de secciones"
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+                            >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div v-if="listaSeccionesAbierta" class="border-t border-gray-100">
+                            <div class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                                <span v-if="busquedaSeccion">{{ seccionesFiltradas.length }} coincidencias</span>
+                                <span v-else>Secciones disponibles: {{ catalogoSecciones.length }}</span>
+                            </div>
+                            <div class="max-h-48 overflow-y-auto">
+                                <button
+                                    v-for="item in seccionesFiltradas"
+                                    :key="item.seccion"
+                                    type="button"
+                                    @click="seleccionarSeccion(item)"
+                                    class="flex w-full items-center justify-between gap-3 border-t border-gray-50 px-3 py-2.5 text-left transition hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
+                                >
+                                    <span class="text-sm font-semibold text-slate-700">Sección {{ item.seccion }}</span>
+                                    <span class="text-right text-[11px] text-slate-500">{{ mostrarMetricaSeccion(item) }}</span>
+                                </button>
+                                <p v-if="seccionesFiltradas.length === 0" class="px-3 py-4 text-center text-sm text-slate-500">
+                                    No hay secciones que coincidan.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- simpatizantes sin clasificación territorial -->
-                <div v-if="viendoSecciones && resumenSecciones?.simpatizantes" class="absolute top-16 right-3 z-[5]">
+                <div
+                    v-if="viendoSecciones && resumenSecciones?.simpatizantes"
+                    :class="buscadorSeccionesAbierto && listaSeccionesAbierta ? 'top-[22rem]' : 'top-16'"
+                    class="absolute right-3 z-[5] transition-all duration-200"
+                >
                     <WidgetSinClasificacion :simpatizantes="resumenSecciones.simpatizantes" />
                 </div>
 
@@ -239,7 +334,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { computed, ref, reactive, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import Modal from '@/Components/Modal.vue'
@@ -263,6 +358,7 @@ const props = defineProps({
 })
 
 const mapContainer = ref(null)
+const searchMapControl = ref(null)
 const cargando = ref(true)
 
 // Variables reactivas
@@ -398,6 +494,10 @@ const initMap = () => {
         mapTypeId: 'roadmap',
         mapId: 'DEMO_MAP_ID' // Requerido para Advanced Markers
     })
+
+    if (searchMapControl.value) {
+        map.controls[window.google.maps.ControlPosition.TOP_RIGHT].push(searchMapControl.value)
+    }
 
     heatMapData = props.coordenadas.map(coord => {
         return new window.google.maps.LatLng(
@@ -934,6 +1034,17 @@ let seccionInfoWindow = null
 const modoSecciones = ref('cobertura')   // 'cobertura' | 'simpatizantes'
 const resumenSecciones = ref(null)       // summary del endpoint secciones-geojson
 const topeCobertura = ref(10)            // tope de la escala continua (%)
+const mapHoverActivo = ref(false)
+const buscadorSeccionesAbierto = ref(false)
+const listaSeccionesAbierta = ref(false)
+const busquedaSeccion = ref('')
+const inputBusquedaSeccion = ref(null)
+const seccionSeleccionada = ref(null)
+const catalogoSecciones = ref([])
+const seccionesFiltradas = computed(() => {
+    const consulta = busquedaSeccion.value.trim().toLocaleLowerCase('es-MX')
+    return catalogoSecciones.value.filter(item => item.seccion.toLocaleLowerCase('es-MX').includes(consulta))
+})
 
 // Función de color temático (Coropletas)
 const obtenerColorPorMetrica = (simpatizantes) => {
@@ -948,6 +1059,17 @@ const obtenerColorPorMetrica = (simpatizantes) => {
 // las secciones sin Lista Nominal quedan sin relleno y con borde gris.
 const estiloSeccion = (feature) => {
     const base = { strokeWeight: 1.2, strokeOpacity: 0.8, cursor: 'pointer' }
+    if (String(feature.getProperty('seccion')) === String(seccionSeleccionada.value)) {
+        return {
+            ...base,
+            fillColor: '#f59e0b',
+            fillOpacity: 0.35,
+            strokeColor: '#b45309',
+            strokeOpacity: 1,
+            strokeWeight: 3,
+            zIndex: 3,
+        }
+    }
 
     if (modoSecciones.value === 'cobertura') {
         const propiedades = {
@@ -981,7 +1103,7 @@ const estiloSeccion = (feature) => {
 }
 
 // Al cambiar de vista se vuelve a pintar la capa
-watch(modoSecciones, () => {
+watch([modoSecciones, seccionSeleccionada], () => {
     if (seccionesLayer) seccionesLayer.setStyle(estiloSeccion)
 })
 
@@ -1019,6 +1141,72 @@ const initSeccionesLayer = () => {
     })
 }
 
+const mostrarMetricaSeccion = (item) => {
+    if (modoSecciones.value === 'cobertura' && item.cobertura !== null && item.cobertura !== undefined) {
+        return Number(item.cobertura).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + '% LN'
+    }
+    return Number(item.simpatizantes || 0).toLocaleString('es-MX') + ' simpatizantes'
+}
+
+const abrirBuscadorSecciones = async () => {
+    if (cargandoSecciones.value) return
+    if (!viendoSecciones.value) {
+        await toggleSecciones()
+        if (!viendoSecciones.value) return
+    }
+
+    buscadorSeccionesAbierto.value = true
+    listaSeccionesAbierta.value = false
+    await nextTick()
+    inputBusquedaSeccion.value?.focus()
+}
+
+const cerrarBuscadorSecciones = () => {
+    buscadorSeccionesAbierto.value = false
+    listaSeccionesAbierta.value = false
+    busquedaSeccion.value = ''
+}
+
+const seleccionarPrimeraSeccion = () => {
+    if (seccionesFiltradas.value.length > 0) {
+        seleccionarSeccion(seccionesFiltradas.value[0])
+    }
+}
+
+const seleccionarSeccion = (item) => {
+    if (!map || !seccionesLayer) return
+
+    let featureSeleccionada = null
+    seccionesLayer.forEach((feature) => {
+        if (String(feature.getProperty('seccion')) === String(item.seccion)) {
+            featureSeleccionada = feature
+        }
+    })
+
+    const geometria = featureSeleccionada?.getGeometry()
+    if (!geometria) return
+
+    const bounds = new window.google.maps.LatLngBounds()
+    geometria.forEachLatLng((latLng) => bounds.extend(latLng))
+    if (bounds.isEmpty()) return
+
+    seccionSeleccionada.value = String(item.seccion)
+    seccionesLayer.setStyle(estiloSeccion)
+    map.fitBounds(bounds, 56)
+    window.google.maps.event.addListenerOnce(map, 'idle', () => {
+        if ((map.getZoom() || 0) > 17) map.setZoom(17)
+    })
+
+    const propiedades = {}
+    featureSeleccionada.forEachProperty((valor, clave) => { propiedades[clave] = valor })
+    const contenido = construirInfoWindowSeccion(propiedades, resumenSecciones.value?.corte_activo || null)
+    seccionInfoWindow.setContent(contenido)
+    seccionInfoWindow.setPosition(bounds.getCenter())
+    seccionInfoWindow.open(map)
+
+    cerrarBuscadorSecciones()
+}
+
 const toggleSecciones = async () => {
     viendoSecciones.value = !viendoSecciones.value
 
@@ -1044,6 +1232,19 @@ const toggleSecciones = async () => {
             geoJsonSeccionesCache = mockActivo() ? enriquecerGeoJsonConMock(response.data) : response.data
 
             const features = geoJsonSeccionesCache.features || []
+            catalogoSecciones.value = [...new Map(
+                features
+                    .filter(feature => feature?.properties?.seccion !== null && feature?.properties?.seccion !== undefined)
+                    .map(feature => {
+                        const propiedades = feature.properties
+                        const seccion = String(propiedades.seccion)
+                        return [seccion, {
+                            seccion,
+                            simpatizantes: Number(propiedades.total_simpatizantes || 0),
+                            cobertura: propiedades.porcentaje_cobertura,
+                        }]
+                    })
+            ).values()].sort((a, b) => Number(a.seccion) - Number(b.seccion))
             topeCobertura.value = calcularTopeEscala(features.map((f) => obtenerCobertura(f.properties)))
             resumenSecciones.value = geoJsonSeccionesCache.summary || {}
 
@@ -1066,6 +1267,8 @@ const toggleSecciones = async () => {
         }
 
     } else {
+        cerrarBuscadorSecciones()
+        seccionSeleccionada.value = null
         if (seccionesLayer) {
             seccionesLayer.setMap(null)
         }
@@ -1111,3 +1314,12 @@ onUnmounted(() => {
     }
 })
 </script>
+
+<style scoped>
+@media (hover: none) {
+    .section-search-control {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+}
+</style>

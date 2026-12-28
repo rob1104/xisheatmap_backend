@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ListaNominalPermission;
+use App\Enums\ParticipacionPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\ApoyoController;
 use App\Http\Controllers\Admin\HeatMapController;
@@ -10,6 +11,8 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\ListaNominalCorteController;
+use App\Http\Controllers\Admin\ParticipacionController;
+use App\Http\Controllers\Admin\ParticipacionManagementController;
 use App\Http\Controllers\Admini\TrackingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\CheckAdminAccess;
@@ -91,6 +94,30 @@ Route::middleware(['auth', CheckAdminAccess::class])->group(function () {
     Route::get('/spatial/secciones-geojson', [\App\Http\Controllers\Api\SpatialController::class, 'seccionesGeoJson'])->name('spatial.secciones-geojson');
     });
 
+    // Panel y reportes del mÃ³dulo de ParticipaciÃ³n. Las consultas quedan limitadas por rol y secciÃ³n.
+    Route::prefix('participacion')->name('participacion.')->group(function () {
+        Route::get('/', [ParticipacionController::class, 'index'])
+            ->name('index')
+            ->middleware('permission:participacion.ver|solicitudes.atender');
+        Route::get('/export', [ParticipacionController::class, 'export'])
+            ->name('export')
+            ->middleware('permission:participacion.exportar');
+        Route::patch('/solicitudes/{solicitud}/estatus', [ParticipacionController::class, 'updateEstatus'])
+            ->name('solicitudes.estatus')
+            ->middleware('permission:solicitudes.atender');
+
+        Route::middleware('permission:participacion.gestionar')->group(function () {
+            Route::get('/gestion', [ParticipacionManagementController::class, 'index'])->name('gestion');
+            Route::post('/jornadas', [ParticipacionManagementController::class, 'storeJornada'])->name('jornadas.store');
+            Route::put('/jornadas/{jornada}', [ParticipacionManagementController::class, 'updateJornada'])->name('jornadas.update');
+            Route::delete('/jornadas/{jornada}', [ParticipacionManagementController::class, 'destroyJornada'])->name('jornadas.destroy');
+            Route::post('/tipos-apoyo', [ParticipacionManagementController::class, 'storeTipoApoyo'])->name('tipos.store');
+            Route::put('/tipos-apoyo/{tipoApoyo}', [ParticipacionManagementController::class, 'updateTipoApoyo'])->name('tipos.update');
+            Route::delete('/tipos-apoyo/{tipoApoyo}', [ParticipacionManagementController::class, 'destroyTipoApoyo'])->name('tipos.destroy');
+            Route::put('/usuarios/{user}/secciones', [ParticipacionManagementController::class, 'updateSecciones'])->name('usuarios.secciones');
+            Route::get('/ciudadanos/{ciudadano}/qr', [ParticipacionManagementController::class, 'qr'])->name('ciudadanos.qr');
+        });
+    });
     // ---------------------------------------------------
     // RUTAS DE PERFIL (Generadas por Breeze)
     // ---------------------------------------------------

@@ -8,6 +8,7 @@ use App\Enums\SolicitudEstatus;
 use App\Exceptions\ParticipacionAuthorizationException;
 use App\Exceptions\ParticipacionConflictException;
 use App\Exceptions\ParticipacionValidationException;
+use App\Jobs\SendCitizenParticipationNotificationJob;
 use App\Jobs\SendSolicitudLogisticaFcmJob;
 use App\Models\Ciudadano;
 use App\Models\InteraccionParticipacion;
@@ -208,13 +209,14 @@ class ParticipacionService
                     $solicitudIds[] = $solicitud->id;
                 }
 
-                if ($solicitudIds !== []) {
-                    DB::afterCommit(function () use ($solicitudIds): void {
-                        foreach ($solicitudIds as $solicitudId) {
-                            SendSolicitudLogisticaFcmJob::dispatch($solicitudId);
-                        }
-                    });
-                }
+                $interaccionId = (int) $interaccion->id;
+                DB::afterCommit(function () use ($solicitudIds, $interaccionId): void {
+                    SendCitizenParticipationNotificationJob::dispatch($interaccionId);
+
+                    foreach ($solicitudIds as $solicitudId) {
+                        SendSolicitudLogisticaFcmJob::dispatch($solicitudId);
+                    }
+                });
 
                 return [
                     'created' => true,
